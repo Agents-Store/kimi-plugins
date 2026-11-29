@@ -1,0 +1,37 @@
+{
+  "name": "agent-guard-ops",
+  "version": "1.0.0",
+  "description": "Safety guards for Claude Code, three PreToolUse hooks that ask before the riskiest operations and stay silent on everyday work: irreversible deletion, takeover of the host or of the guards themselves, and secrets leaving the machine. One hook for Bash, one for MCP tools, one for the file tools. Never blocks, only asks. The host's own production paths, trusted domains and API hosts are set once in the plugin options, nothing is built into the code.",
+  "author": {
+    "name": "AGENTS.STORE"
+  },
+  "license": "MIT",
+  "keywords": [
+    "safety",
+    "guard",
+    "hooks",
+    "pretooluse",
+    "permissions",
+    "secrets",
+    "destructive-commands",
+    "ops",
+    "agents-store"
+  ],
+  "skills": "./skills/",
+  "sessionStart": {
+    "skill": "examples"
+  },
+  "skillInstructions": "Kimi Code tool mapping for this plugin's skills:\n\n- When a skill says to ask the user, ask clarifying questions, ask one question at a time, present multiple-choice options, or wait for the user's choice, call Kimi Code's `AskUserQuestion` tool. Do not render those choices as plain assistant text.\n- For `AskUserQuestion`, provide 1 question with 2-4 concrete options when possible. Put the recommended option first and suffix its label with `(Recommended)`.\n- When a skill refers to `TodoWrite`, use Kimi Code's `TodoList` tool instead.\n- When a skill says `Task tool (general-purpose)` or asks you to dispatch an implementer/reviewer subagent, use Kimi Code's `Agent` tool with a Kimi subagent type. Do not pass `general-purpose` as `subagent_type`.\n- For implementation, code review, and filled subagent prompt templates, call `Agent` with `subagent_type: \"coder\"`.\n- For read-only codebase exploration, use `Agent` with `subagent_type: \"explore\"`.\n- For read-only planning or architecture design, use `Agent` with `subagent_type: \"plan\"`.\n- When a skill refers to the `Skill` tool, use Kimi Code's native `Skill` tool.\n- Use Kimi Code's `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, and MCP tools by their actual exposed names.",
+  "interface": {
+    "displayName": "Agent Guard Ops",
+    "shortDescription": "Safety guards for Claude Code, three PreToolUse hooks that ask before the riskiest operations and…",
+    "longDescription": "Safety guards for Claude Code, three PreToolUse hooks that ask before the riskiest operations and stay silent on everyday work: irreversible deletion, takeover of the host or of the guards themselves, and secrets leaving the machine. One hook for Bash, one for MCP tools, one for the file tools. Never blocks, only asks. The host's own production paths, trusted domains and API hosts are set once in the plugin options, nothing is built into the code.",
+    "developerName": "AGENTS.STORE",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": ""
+  }
+}
