@@ -11,9 +11,9 @@ Bootstrap checklist: versions, environment, dependencies, client, verification. 
 
 | Piece | Version | Why |
 |-------|---------|-----|
-| Directus | 12, current 12.7.0 | Releases before 12.5.0 have published security advisories. MCP is switched on in Settings → AI. The health endpoint needs a token in 12, use `/server/ping` |
-| `@directus/sdk` | 27 | Needs Node 22 or later. Coming from 26: some system-collection types changed (`DirectusField.schema` can be `null`, `DirectusNotification.id` is a `number`) |
-| Next.js | `^16.4.5` (current 16.5.0) | `proxy.ts` replaces the deprecated middleware file; versions below 16.4.5 have security advisories |
+| Directus | 12, current 12.8.0 | Releases before 12.7.0 have published security advisories. MCP is switched on in Settings → AI. The health endpoint needs a token in 12, use `/server/ping` |
+| `@directus/sdk` | 28 | Needs Node 22 or later. 28.0.0 came with Directus 12.8.0. Coming from 27: `DirectusSettings` no longer has the `mcp_system_prompt` fields. Coming from 26: some system-collection types changed (`DirectusField.schema` can be `null`, `DirectusNotification.id` is a `number`) |
+| Next.js | `^16.5.2` (current 16.5.3) | `proxy.ts` replaces the deprecated middleware file; versions below 16.5.2 have security advisories |
 | Node.js | 22 or later | The SDK's floor (Next.js itself needs 20.9). Directus 12.6.0 and later needs Node 26 only if you run it outside its Docker image |
 
 ### Pick the caching model before writing pages
@@ -46,7 +46,7 @@ Follow `directus-dev` → skill `docker-local-dev` (Compose file, `.env`, `/serv
 ## 4. Dependencies
 
 ```bash
-npm install @directus/sdk@27 server-only
+npm install @directus/sdk@28 server-only
 ```
 
 `server-only` makes the build fail when a Client Component imports the Directus client. Add `next-auth@4` or `better-auth` only when you build login (see `authentication`).
