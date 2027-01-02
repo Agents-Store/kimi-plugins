@@ -81,8 +81,9 @@ n8n_create_workflow({name, nodes, connections})
 Or native MCP for SDK-based creation:
 ```
 get_workflow_sdk_reference → get_workflow_best_practices → search_nodes → get_node_types
-  → validate_workflow(code) → create_workflow_from_code(code, versionName)
+  → create_workflow_from_code(code, versionName)
 ```
+n8n 3.7+ validates the code inside `create_workflow_from_code`; on an older instance call `validate_workflow(code)` before it.
 
 ### 4. Validate
 ```

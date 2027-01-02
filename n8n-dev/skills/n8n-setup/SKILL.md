@@ -37,7 +37,7 @@ Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 
 > `npx n8n-mcp` always pulls the latest release. For a reproducible setup pin it: `npx n8n-mcp@<version>` (find the current one with `npm view n8n-mcp version`).
 >
-> **Match the release to your n8n line.** From n8n-mcp 2.106.0 the node database and API checks target n8n 3.x. For an n8n 2.x instance pin `npx n8n-mcp@2.105` (in `.mcp.json`: `"args": ["n8n-mcp@2.105"]`), otherwise nodes removed in 3.0 are reported as errors even though your instance still runs them. An n8n 3.5 instance needs n8n-mcp 2.107.0 or newer: older releases reject its default Webhook 2.3 and Form Trigger 2.8 node versions. No n8n-mcp release knows all of n8n 3.6 yet: 2.107.0 rejects MySQL 2.7, Nextcloud 1.2 and Wait 1.3 as too new (see **troubleshoot**).
+> **Match the release to your n8n line.** From n8n-mcp 2.106.0 the node database and API checks target n8n 3.x. For an n8n 2.x instance pin `npx n8n-mcp@2.105` (in `.mcp.json`: `"args": ["n8n-mcp@2.105"]`), otherwise nodes removed in 3.0 are reported as errors even though your instance still runs them. An n8n 3.5 instance needs n8n-mcp 2.107.0 or newer: older releases reject its default Webhook 2.3 and Form Trigger 2.8 node versions. An n8n 3.6 instance needs n8n-mcp 2.108.0 or newer. No n8n-mcp release knows all of n8n 3.7 yet: 2.109.0 rejects the new send-and-wait node versions, for example Gmail 2.3 and Email Send 2.2, as too new (see **troubleshoot**).
 
 ### Native MCP (`n8n-native-mcp`)
 
@@ -71,7 +71,7 @@ Official MCP server built into n8n. Optimized for SDK-based workflow **creation*
 
 Agents are **Preview**.
 
-**Run a patched release.** n8n's security advisories of 2026-12-10 include two of high severity: a member who can create and run workflows could execute code on the host, and a member who can create or share credentials could run script in another user's browser. Upgrade to **3.5.6** or newer on the 3.5 line, **3.6.1** or newer on 3.6 (3.6.0 is affected), or **2.50.9** or newer on 2.x.
+**Run a patched release.** n8n's security advisories of 2026-12-23 include several of high severity: a member who can create and run workflows could execute code on the host or read the instance encryption key, and `N8N_COMMUNITY_PACKAGES_ENABLED=false` did not stop package installs. Upgrade to **3.7.5** or newer on 3.x (the 3.5 and 3.6 lines got no fix), or **2.50.19** or newer on 2.x.
 
 ---
 

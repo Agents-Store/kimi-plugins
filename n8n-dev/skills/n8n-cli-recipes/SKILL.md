@@ -391,7 +391,7 @@ fi
 
 ## `@n8n/cli` — the remote API client
 
-A lightweight client over the Public API. It runs anywhere with network access and respects the API key's scopes. Current release at the time of writing: 1.6.0 (`npm view @n8n/cli version`).
+A lightweight client over the Public API. It runs anywhere with network access and respects the API key's scopes. Current release at the time of writing: 1.7.1 (`npm view @n8n/cli version`).
 
 ```bash
 # Zero install
@@ -404,6 +404,9 @@ npm install -g @n8n/cli
 n8n-cli config set-url https://<n8n-host>
 n8n-cli config set-api-key "$N8N_API_KEY"
 # ... or use environment variables N8N_URL and N8N_API_KEY, or the --url / --api-key flags
+
+# Only when the instance changes its API path with N8N_PUBLIC_API_ENDPOINT (default: api); 1.7+
+n8n-cli config set-api-endpoint <path>   # or the N8N_PUBLIC_API_ENDPOINT variable, or --api-endpoint
 ```
 
 Topics: `workflow` (list, get, create, update, delete, activate, deactivate, tags, transfer), `execution`, `credential`, `project`, `tag`, `variable`, `data-table`, `user`, `source-control`, `audit`, `login` / `logout`. Output via `--format=table|json|id-only`. `n8n-cli skill install --global` installs a skill that teaches Claude Code the client.

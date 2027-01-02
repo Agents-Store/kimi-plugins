@@ -68,18 +68,18 @@ An explicit request decides the route. "Build an **agent** or assistant" means a
 
 ```
 get_workflow_sdk_reference → get_workflow_best_practices → search_nodes → get_node_types
-   → (list_credentials / explore_node_resources) → write code → validate_workflow
+   → (list_credentials / explore_node_resources) → write code
    → create_workflow_from_code → test → publish_workflow
 ```
 
 **Never skip steps.** Each step provides input the next one needs.
 
-1. **`get_workflow_sdk_reference`** — SDK patterns, expressions, rules. Call it before writing any workflow code.
+1. **`get_workflow_sdk_reference`** — SDK patterns, expressions, rules. Call it once, with no section, before writing any workflow code.
 2. **`get_workflow_best_practices`** — once per relevant technique, before `search_nodes`.
 3. **`search_nodes`** — node IDs and discriminators (resource, operation, mode).
 4. **`get_node_types`** — exact TypeScript parameter definitions. Never guess parameter names.
 5. **Credentials and dropdown values** — `list_credentials`, `explore_node_resources`.
-6. **Write code**, **`validate_workflow`** until clean, then **`create_workflow_from_code`**.
+6. **Write code**, then **`create_workflow_from_code`**. From n8n 3.7 it validates the code before it saves: fix a returned error and call it again. On an older instance run **`validate_workflow`** until clean first.
 7. **Test** with `test_workflow` (pin data) or `execute_workflow` (`manual`), then **publish** only when the user wants it live.
 
 ---
@@ -90,13 +90,13 @@ get_workflow_sdk_reference → get_workflow_best_practices → search_nodes → 
 
 #### `get_workflow_sdk_reference`
 
-SDK patterns, expressions, functions and rules. Optional `section`: `patterns`, `patterns_detailed`, `expressions`, `functions`, `rules`, `import`, `guidelines`, `design`, `groups` (n8n 2.41+), `all` (large).
+SDK patterns, expressions, functions and rules. A workflow build needs the whole reference, so call it without a section; use `section` only to read one part again.
 
 ```
-mcp__n8n-native-mcp__get_workflow_sdk_reference(section: "patterns")
+mcp__n8n-native-mcp__get_workflow_sdk_reference()
 ```
 
-Start with `patterns`; add `guidelines`, `design` and `rules` for anything non-trivial. Not needed for Agents — those are JSON, not SDK code.
+Sections on n8n 3.7+: `nodes`, `wiring`, `parameters`, `expressions`, `ai`, `language`, `rules`, `groups`, `all`; the older names `patterns`, `patterns_detailed`, `functions`, `import`, `guidelines` and `design` are still accepted. Before 3.7: `patterns`, `patterns_detailed`, `expressions`, `functions`, `rules`, `import`, `guidelines`, `design`, `groups` (2.41+), `all`. Not needed for Agents — those are JSON, not SDK code.
 
 #### `get_workflow_best_practices`
 
@@ -149,7 +149,7 @@ Schema-level only. For connections, required inputs, triggers and credentials us
 
 #### `validate_workflow`
 
-Validate SDK code (`code`, max 300000 characters by default; n8n 3.6+ instances can change the limit with `N8N_MCP_MAX_WORKFLOW_CODE_LENGTH`) before creating or updating. Returns errors with line numbers and descriptions; fix and re-validate until clean.
+Validate SDK code (`code`, max 300000 characters by default; n8n 3.6+ instances can change the limit with `N8N_MCP_MAX_WORKFLOW_CODE_LENGTH`) without saving it. Returns errors with line numbers and descriptions; fix and re-validate until clean. From n8n 3.7 `create_workflow_from_code` runs the same code checks, so do not call this first (one difference: this tool reports invalid node groups as errors, while create skips them and lists them in `skippedGroups`). On older instances call it before creating.
 
 #### `explore_node_resources`
 
@@ -167,7 +167,7 @@ Find a credential ID. Filters: `query` (name), `type` (partial, for example `sla
 
 #### `create_workflow_from_code`
 
-- `code` (required) — validated SDK code, max 300000 characters by default (see `validate_workflow`)
+- `code` (required) — SDK code, max 300000 characters by default (see `validate_workflow`); validated before saving on n8n 3.7+, validate it yourself first on older instances. Repair returned warnings with `update_workflow`
 - `versionName` (1-80 characters) — the schema says to **always provide it**; it names the first entry in the version history
 - `versionDescription` (max 1000), `skillsUsed` (optional, IDs of the skills used)
 - `name`, `description` (shortened to 255 characters)
@@ -225,7 +225,7 @@ Notes:
 
 #### `search_workflows`
 
-Filters: `query` (name or description), `projectId`, `folderId` (`"0"` = project root), `includeSubfolders`, `tags` (AND semantics), `sortBy`, `limit` (max 200). Returns previews, not full workflows.
+Filters: `query` (name or description), `projectId`, `folderId` (`"0"` = project root), `includeSubfolders`, `tags` (AND semantics), `availableInMCP` (n8n 3.7+: `true` lists only workflows the other tools can use), `sortBy`, `limit` (max 200). Returns previews, not full workflows.
 
 ---
 
@@ -300,6 +300,7 @@ mcp__n8n-native-mcp__test_workflow(
 - Every item **must be wrapped** in `{ "json": { ... } }`; flat objects are rejected.
 - Only trigger, credentialed and HTTP Request nodes are pinned. Set, If, Code **and credential-free I/O such as Execute Command or file read/write run for real** — confirm with the user before testing a workflow that writes anywhere.
 - Optional `triggerNodeName`, `timeout` in seconds (default 300, max 3600).
+- From n8n 3.7 the result also lists `nodeResults`: each node that ran, with its status, item count per output and error message (the latest 50 nodes). It is absent when you may not read executions of the workflow or the instance does not save manual executions.
 
 ---
 
@@ -370,14 +371,14 @@ Use **native** for SDK-built workflows, type-safe configuration, publish lifecyc
 
 A webhook that processes data and sends a Slack message.
 
-1. `get_workflow_sdk_reference(section: "patterns")` — basic structure, how to define and connect nodes.
+1. `get_workflow_sdk_reference()` — structure, how to define and connect nodes, rules.
 2. `get_workflow_best_practices(technique: "notification")`.
 3. `search_nodes(queries: ["webhook", "slack", "set", "if"])` — returns `n8n-nodes-base.webhook`, `n8n-nodes-base.slack` (resource `message`, operation `send`), `n8n-nodes-base.set`, `n8n-nodes-base.if`.
 4. `get_node_types(nodeIds: [{ "nodeId": "n8n-nodes-base.webhook" }, { "nodeId": "n8n-nodes-base.slack", "resource": "message", "operation": "send" }, { "nodeId": "n8n-nodes-base.set" }, { "nodeId": "n8n-nodes-base.if" }])`.
 5. `list_credentials(type: "slackApi")` — use the real credential, or `newCredential('Slack Bot')` in the code when none exists yet.
 6. **Write the code** from the SDK patterns and the exact parameter names. **Follow every `@builderHint`** in the type definitions. On an LLM node's model field the hint says how to choose rather than which model: keep a working or requested model, otherwise pick a current one from the node's model list (`explore_node_resources`, with the connected credential). Do not take a model name from memory or from the node's default.
-7. `validate_workflow(code: "<your SDK code>")` — fix and repeat until clean.
-8. `create_workflow_from_code(code, name, description, versionName)` — report `targetProject` / `targetFolder`.
+7. Before n8n 3.7 only: `validate_workflow(code: "<your SDK code>")` — fix and repeat until clean.
+8. `create_workflow_from_code(code, name, description, versionName)` — on an error fix the code and call it again; report `targetProject` / `targetFolder`.
 9. `prepare_workflow_pin_data` → `test_workflow`, or `execute_workflow(executionMode: "manual", ...)` — then `get_workflow_execution` for the result.
 10. `publish_workflow(workflowId)` — only when the user wants it live.
 
@@ -389,7 +390,7 @@ A webhook that processes data and sends a Slack message.
 
 1. **`get_workflow_sdk_reference` first** — the SDK has specific patterns; skipping it produces invalid code.
 2. **`get_node_types` before writing code** — wrong parameter names are the main cause of validation failures.
-3. **`validate_workflow` before creating** — it catches missing imports, invalid parameter names, type mismatches and missing required fields.
+3. **Never keep code that fails validation** — on n8n 3.7+ `create_workflow_from_code` checks it itself; on older instances run `validate_workflow` first. The checks catch missing imports, invalid parameter names, type mismatches and missing required fields.
 
 ### Workflow naming and placement
 
@@ -438,6 +439,6 @@ For unary operators (`empty`, `notEmpty`, `true`, `false`), add `singleValue: tr
 
 ### Error handling
 
-- Read `validate_workflow` errors carefully — they include line numbers. Common causes: wrong import path, missing discriminator in the node config, incorrect parameter name.
+- Read validation errors carefully — they include line numbers. Common causes: wrong import path, missing discriminator in the node config, incorrect parameter name.
 - If stuck, call `get_workflow_sdk_reference(section: "rules")` and re-run `get_node_types` — you may need different discriminators.
 - A refused call on a workflow that exists usually means its **Available in MCP** switch is off (for `execute_workflow`, also: no trigger it can start, or no published version in `production` mode); ask the user to fix that rather than working around it.

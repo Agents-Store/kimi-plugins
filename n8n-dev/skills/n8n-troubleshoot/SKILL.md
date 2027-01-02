@@ -138,7 +138,9 @@ See the `n8n-expression-syntax` skill for detailed expression guidance.
 
 `typeVersion 2.3 exceeds maximum supported version 2.2` for a Webhook node (or 2.8 and 2.7 for Form Trigger) on an n8n 3.5 instance means n8n-mcp is older than 2.107.0: upgrade n8n-mcp and leave the node version as it is.
 
-The same error on n8n 3.6 for a MySQL (2.7 over 2.6), Nextcloud (1.2 over 1.1) or Wait (1.3 over 1.2) node is a gap in n8n-mcp 2.107.0, whose node database predates these versions (3.5.8 also has Wait 1.3). Keep the node version and do not apply the autofix `typeVersion` correction: it lowers the version, and MySQL 2.7 configures update and upsert columns differently from 2.6.
+The same error for a MySQL (2.7 over 2.6), Nextcloud (1.2 over 1.1) or Wait (1.3 over 1.2) node means n8n-mcp is older than 2.108.0: upgrade it.
+
+On n8n 3.7 the error for Discord (2.1 over 2), Email Send (2.2 over 2.1), Gmail (2.3 over 2.2), Google Chat (1.1 over 1), Microsoft Outlook (2.1 over 2), Microsoft Teams (2.1 over 2), Telegram (1.3 over 1.2) or WhatsApp Business Cloud (1.2 over 1.1) is a gap in n8n-mcp 2.109.0, whose node database is n8n 3.6. These versions carry the updated send-and-wait forms: keep the node version and do not apply the autofix `typeVersion` correction, which lowers it.
 
 When a workflow references a node version that does not exist:
 - Use `n8n_autofix_workflow` with typeversion correction

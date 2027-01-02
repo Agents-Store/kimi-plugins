@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Overview
 
-n8n Public API, OpenAPI 3.0. The bundled `references/n8n-api.json` is the **n8n 3.6.4 public API, bundled from the n8n repo at tag `n8n@3.6.4`**: **224 operations across 32 tags** (Agent, AiPreference, Audit, CommunityPackage, Credential, CredentialTypePolicy, DataTable, Discover, Evaluation, ExecutionLimits, Executions, Folders, Insights, LogStreaming, N8nPackage, NodeTypePolicy, Projects, Promotions, Role, RoleMappingRule, SecurityPolicy, SettingsLdap, SettingsOtel, SettingsRateLimits, SettingsSsoOidc, SettingsSsoSaml, Skill, SourceControl, Tags, User, Variables, Workflow). `info.version` reads `1.1.1`; n8n does not bump it.
+n8n Public API, OpenAPI 3.0. The bundled `references/n8n-api.json` is the **n8n 3.7.9 public API, bundled from the n8n repo at tag `n8n@3.7.9`**: **227 operations across 32 tags** (Agent, AiPreference, Audit, CommunityPackage, Credential, CredentialTypePolicy, DataTable, Discover, Evaluation, ExecutionLimits, Executions, Folders, Insights, LogStreaming, N8nPackage, NodeTypePolicy, Projects, Promotions, Role, RoleMappingRule, SecurityPolicy, SettingsLdap, SettingsOtel, SettingsRateLimits, SettingsSsoOidc, SettingsSsoSaml, Skill, SourceControl, Tags, User, Variables, Workflow). `info.version` reads `1.1.1`; n8n does not bump it.
 
 The public API allows programmatic access to workflows, executions, credentials, tags, users, variables, projects, folders, data tables, source control, evaluations, roles and audit features, plus instance administration for enterprise setups.
 
@@ -64,7 +64,7 @@ Every operation below comes from `references/n8n-api.json`. **Scope** is the API
 
 ### Workflow (19 operations)
 
-The spec also carries the deprecated `activate` and `deactivate` aliases of publish and unpublish; they are left out of the table. The deprecated version route is marked.
+The spec also carries the deprecated `activate` and `deactivate` aliases of publish and unpublish; they are left out of the table. The deprecated version route is marked. The deprecated, licensed `POST /workflows/{workflowId}/run` is no longer listed in the spec: do not build new scripts on it.
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
@@ -77,7 +77,7 @@ The spec also carries the deprecated `activate` and `deactivate` aliases of publ
 | `GET` | `/workflows/{workflowId}/dependencies` | List workflow dependencies | `workflow:read` |
 | `GET` | `/workflows/{workflowId}/history` | List the saved versions of a workflow. | `workflow:read` |
 | `POST` | `/workflows/{workflowId}/publish` | Publish a workflow so it responds to triggers. Optional body `{versionId, name, description}`. | `workflow:activate` |
-| `POST` | `/workflows/{workflowId}/run` | Run a workflow with existing run data | `workflow:execute` |
+| `GET` | `/workflows/{workflowId}/publication-status` | Result of the latest publication (n8n 3.7+) | `workflow:read` |
 | `GET` | `/workflows/{workflowId}/tags` | Get workflow tags | `workflowTags:list` |
 | `PUT` | `/workflows/{workflowId}/tags` | Update tags of a workflow | `workflowTags:update` |
 | `PUT` | `/workflows/{workflowId}/transfer` | Transfer a workflow to another project | `workflow:move` |
@@ -92,8 +92,11 @@ The spec also carries the deprecated `activate` and `deactivate` aliases of publ
 - `tags` — filter by tag name; `name` — filter by workflow name; `projectId` — filter by project
 - `excludePinnedData` — leave pinned data out of the response (default `false`)
 - `isArchived` (n8n 3.6+) — `true` or `false`; without it the list holds archived and non-archived workflows together
+- `sortBy` (n8n 3.7+) — a workflow field such as `name`, `createdAt` or `updatedAt` (default: ID); `sortOrder` — `asc` (default) or `desc`
 
 **Publish, unpublish, re-publish.** In n8n 2.x and 3.x a workflow body is a *draft*; what runs in production is the *published version*. `POST /workflows/{id}/publish` (n8n 2.33+, scope `workflow:activate`) takes an optional `versionId` (without it the latest version is published) and answers **409** when an open workflow review blocks it (`reason`, `workflowReviewRequestId`) or the webhook path collides with another workflow. `PUT /workflows/{id}` on a published workflow **re-publishes the update** unless the query has `publishIfActive=false`; the re-publication needs the `workflow:activate` scope **and** the `workflow:publish` project permission, otherwise the new version is stored as a draft and the response is `403` naming the missing permission (the published version stays live). `DELETE /workflows/{id}` answers **409** while the workflow is published: unpublish it first.
+
+**Published is not yet active (n8n 3.7+).** n8n can register the triggers in the background, so `publish` may return before they are live. Read `GET /workflows/{id}/publication-status`: `status` is `in_progress`, `published`, `partial` (some triggers failed), `failed` or `not_published`. An instance that publishes synchronously answers `404` there and reports a failure from `publish` itself.
 
 ### Executions (8 operations)
 
@@ -394,7 +397,7 @@ These tags configure the instance itself (promotion between environments, node p
 | `GET` | `/promotions/settings` | Beta: Get the promotion settings | `promotions:manageEnvironments` |
 | `PATCH` | `/promotions/settings` | Beta: Update the promotion settings | `promotions:manageEnvironments` |
 
-n8n 3.5 replaced `PUT /promotions/settings` with `PATCH`: send only the settings to change (`whoCanPromote`, `whoCanApprove`, `whoCanApply`, `requireApproval`, and from 3.6 `projectEnvironments`); the others keep their values. From n8n 3.6 both settings routes need `promotions:manageEnvironments` (3.5 asked for `securitySettings:manage`).
+n8n 3.5 replaced `PUT /promotions/settings` with `PATCH`: send only the settings to change (`whoCanPromote`, `whoCanApprove`, `whoCanApply`, `requireApproval`, from 3.6 `projectEnvironments`, and from 3.7 `reviewsEnabled`); the others keep their values. From n8n 3.6 both settings routes need `promotions:manageEnvironments` (3.5 asked for `securitySettings:manage`).
 
 From n8n 3.6 a promote can answer `200` and push nothing: status `missing-dependencies` lists the credentials, sub-workflows and error workflows that the branch would not hold. Read `status` before the counts, and send `confirmMissingDependencies: true` only after the user agrees to promote without them.
 
@@ -444,7 +447,7 @@ Preview: breaking changes may still occur without a major version bump.
 | `GET` | `/credential-type-policies/scopes/{scopeId}/attachments` | Preview: Retrieve a scope's attached policy documents | `credentialTypePolicy:manage` |
 | `PUT` | `/credential-type-policies/scopes/{scopeId}/attachments` | Preview: Replace a scope's attached policy documents | `credentialTypePolicy:manage` |
 
-#### ExecutionLimits (16 operations, n8n 3.5+)
+#### ExecutionLimits (19 operations, n8n 3.5+)
 
 Preview: breaking changes may still occur without a major version bump.
 
@@ -462,12 +465,15 @@ Preview: breaking changes may still occur without a major version bump.
 | `GET` | `/execution-limits/policies/{policyId}/projects` | Preview: List the projects of an execution limit policy (3.6+) | `executionLimit:read` |
 | `POST` | `/execution-limits/policies/{policyId}/projects` | Preview: Assign an execution limit policy to projects (3.6+) | `executionLimit:update` |
 | `DELETE` | `/execution-limits/policies/{policyId}/projects` | Preview: Remove an execution limit policy from projects (3.6+) | `executionLimit:update` |
+| `GET` | `/execution-limits/projects/usage` | Preview: List the execution usage of projects that have a policy (3.7+) | `executionLimit:read` |
+| `GET` | `/execution-limits/scopes/{scope}` | Preview: Retrieve the policy of the `newProjects` or `personalProjects` scope (3.7+) | `executionLimit:read` |
+| `PUT` | `/execution-limits/scopes/{scope}` | Preview: Give that scope a policy, or remove it (3.7+) | `executionLimit:update` |
 | `GET` | `/execution-limits/projects/{projectId}` | Preview: Retrieve the execution limit of a project (3.6+) | `executionLimit:read` |
 | `PUT` | `/execution-limits/projects/{projectId}` | Preview: Set the execution limit of a project (3.6+) | `executionLimit:update` |
 | `DELETE` | `/execution-limits/projects/{projectId}` | Preview: Remove the execution limits of a project (3.6+) | `executionLimit:update` |
 | `GET` | `/execution-limits/projects/{projectId}/usage` | Preview: Retrieve the execution usage of a project (3.6+) | `executionLimit:read` |
 
-The `PUT` body needs all three fields — `periodUnit` (`day`, `week`, `month`), `maxExecutions` and `defaultProjectMaxExecutions` (each an integer or `null`; the project default may not exceed the instance maximum) — and a `GET` response is a valid body. The project default applies to team projects created afterwards; existing projects keep their limits.
+On n8n 3.7 the instance `PUT` body takes exactly two fields, `periodUnit` (`day`, `week`, `month`) and `maxExecutions` (integer or `null`), and a `GET` response is a valid body. 3.7 removed `defaultProjectMaxExecutions` there and rejects it (3.5 and 3.6 require it as a third field). On 3.7 give new team projects a default through `PUT /execution-limits/scopes/newProjects` with `{"policyId": ...}`; existing team projects keep their policy.
 
 #### SettingsRateLimits (2 operations)
 
@@ -518,8 +524,8 @@ The `PUT` body needs all three fields — `periodUnit` (`day`, `week`, `month`),
 
 ## Notes the spec does not spell out
 
-- **What is bundled.** `references/n8n-api.json` is the n8n 3.6.4 public API, bundled from the n8n repository at tag `n8n@3.6.4` (`packages/cli/src/public-api/v1`): since n8n 3.x every operation lives in `openapi.decorator-routes.generated.yml` (224 operations; `openapi.yml` now only carries shared components), bundled with Redocly into one document — 224 operations, 32 tags. `info.version` stays `1.1.1` because n8n does not bump it.
-- **Routes are version-specific.** Publish/unpublish routes exist from n8n 2.33 (older instances only have the deprecated activate/deactivate pair), the workflow-version route moved in 2.39, evaluations are readable from 2.30 and runnable from 2.32. The promotion routes moved from `/promotions/connections/...` (n8n 2.41) to `/promotions/environments/...` with new `promotions:*` scopes in n8n 3.x, and path parameters were renamed (`{id}` became `{workflowId}`, `{userId}`, `{destinationId}`; `operationId` values were added). n8n 3.5 added the agent run, execution and version routes, execution limits and promotion reviews, and changed `PUT /promotions/settings` to `PATCH`. n8n 3.6 added the Skill routes, execution limit policies and usage, the Promote check and the `isArchived` workflow filter. A 3.5.x instance has 204 operations and a 3.4.x instance 195. Another version can differ: open its playground (`/api/v1/docs`) or call `GET /api/v1/discover` for the exact surface your key can use.
+- **What is bundled.** `references/n8n-api.json` is the n8n 3.7.9 public API, bundled from the n8n repository at tag `n8n@3.7.9` (`packages/cli/src/public-api/v1`): since n8n 3.x every operation lives in `openapi.decorator-routes.generated.yml` (227 operations; `openapi.yml` now only carries shared components), bundled with Redocly into one document — 227 operations, 32 tags. `info.version` stays `1.1.1` because n8n does not bump it.
+- **Routes are version-specific.** Publish/unpublish routes exist from n8n 2.33 (older instances only have the deprecated activate/deactivate pair), the workflow-version route moved in 2.39, evaluations are readable from 2.30 and runnable from 2.32. The promotion routes moved from `/promotions/connections/...` (n8n 2.41) to `/promotions/environments/...` with new `promotions:*` scopes in n8n 3.x, and path parameters were renamed (`{id}` became `{workflowId}`, `{userId}`, `{destinationId}`; `operationId` values were added). n8n 3.5 added the agent run, execution and version routes, execution limits and promotion reviews, and changed `PUT /promotions/settings` to `PATCH`. n8n 3.6 added the Skill routes, execution limit policies and usage, the Promote check and the `isArchived` workflow filter. n8n 3.7 added the publication-status route, workflow list sorting, the execution limit scope and project-usage routes and the `reviewsEnabled` promotion setting, and dropped `defaultProjectMaxExecutions` from the instance execution limit. A 3.5.x instance has 204 operations and a 3.4.x instance 195. Another version can differ: open its playground (`/api/v1/docs`) or call `GET /api/v1/discover` for the exact surface your key can use.
 - **Draft versus published.** Reading `GET /workflows/{id}` returns the draft; the published graph is what executes. See the publish notes under *Workflow*.
 - **Not the Public API.** The editor talks to internal `/rest/...` routes. They are unversioned and unsupported for scripts.
 
