@@ -12,11 +12,14 @@ search contacts, inspect inboxes, and search help-center articles.
 > Adapted from the official Chatwoot `chatwoot-cli` agent skill (MIT, https://github.com/chatwoot/cli).
 > The CLI is in active development — run `chatwoot --help` to confirm flags for your version.
 >
-> Use **CLI v0.8.1 or newer** (released 2026-12-24). On email inboxes `reply` goes to everyone on the
+> Use **CLI v0.8.1 or newer** (current release: v0.9.0, 2026-12-26). On email inboxes `reply` goes to everyone on the
 > thread and can be previewed with `--dry-run` (see "Email replies"), `-o json` works on write
 > commands, and `assign --agent X --team Y` sets both. From v0.7.0 it also locks each conversation
 > during writes and sends `api-access-token` (hyphens), which survives proxies that drop underscore
 > headers (nginx default, Caddy 2.6.4+); older versions get `401` there.
+>
+> Since v0.8.2 the upstream skill asks for approval on fewer writes than this one. The stricter rule
+> in "Safety" below applies here.
 
 ## Install & authenticate
 
@@ -47,6 +50,9 @@ environments. When a script or agent will consume the output, opt in explicitly:
   `conv` verbs return the conversation `id` and the fields they set. v0.7.0 and older print plain
   text there, so a failed pipe to `jq` does not mean the write failed: re-read the conversation
   before retrying.
+- Since **v0.9.0** a command run in a terminal checks GitHub once a day for a newer release and may
+  print an update line after its output (on stderr). There is no check with `-o json`, `-o csv`,
+  `-q` or when `CI` is set; `CHATWOOT_NO_UPDATE_CHECK=1` turns it off.
 
 ### Per-conversation locks (v0.7.0)
 
@@ -93,7 +99,7 @@ The id always comes **before** the verb. Nouns: `conv`/`convs`, `contact`/`conta
 | `conv <id> messages` | List messages in a conversation |
 | `conv <id> reply <text>` | Send a public reply (`--private` for an internal note). Email inboxes: everyone on the thread; `--to`/`--cc`/`--bcc` replace that list, `--dry-run` previews it |
 | `conv <id> resolve` \| `open` \| `pending` | Change status |
-| `conv <id> snooze [--until X]` | Snooze (default: until next reply; pass `--until 7d` for a fixed window) |
+| `conv <id> snooze [--until X]` | Snooze (default: until next reply; pass `--until 7d` for a fixed window). Dates (`2030-01-31`, `2030-01-31T09:00`) are **UTC** unless written with seconds and an offset: `2030-01-31T09:00:00+05:30` |
 | `conv <id> assign` | Assign `--agent me\|alice\|42` and/or `--team 7` |
 | `conv <id> unassign` | Remove the assignee |
 | `conv <id> label <a,b,c>` | **Replace** labels with this set (comma-separated, single flag) |

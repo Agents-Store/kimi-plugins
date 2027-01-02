@@ -79,13 +79,17 @@ export CHATWOOT_API_KEY="your_access_token"
 Use CLI **v0.8.1 or newer**: since v0.7.0 it sends the hyphenated `api-access-token` header
 (earlier versions get `401` behind nginx/Caddy, see above) and locks each conversation during
 writes, and since v0.8.0 email replies go to everyone on the thread and can be previewed with
-`--dry-run` (see `cli-recipes`). The install
+`--dry-run` (see `cli-recipes`). Since v0.9.0
+a command run in a terminal also checks GitHub once a day for a newer release;
+`CHATWOOT_NO_UPDATE_CHECK=1` turns that off. The install
 script fetches the latest release; pinning a version is covered in the
 [CLI install docs](https://developers.chatwoot.com/cli#install).
 
 Non-secret config lives at `~/.chatwoot/config.yaml`. See the `cli-recipes` skill for usage.
 If you use Claude Code/Cursor, you can also install the upstream agent skill with
-`npx skills add chatwoot/cli`.
+`npx skills add chatwoot/cli`. Since v0.8.2 that skill lets the agent run private notes, assignment,
+`open`/`pending`/`snooze`, labels and priority without asking first when you request them; this
+plugin asks before every write.
 
 ## 5. Verify it works
 
