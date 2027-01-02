@@ -11,11 +11,11 @@ Bootstrap checklist: versions, environment, dependencies, client, Trigger.dev pr
 
 | Piece | Version | Why |
 |-------|---------|-----|
-| Directus | 12, current 12.7.0 | Releases before 12.5.0 have published security advisories. MCP is switched on in Settings → AI. The health endpoint needs a token in 12, use `/server/ping` |
-| `@directus/sdk` | 27 | Needs Node 22 or later. Coming from 26: some system-collection types changed (`DirectusField.schema` can be `null`, `DirectusNotification.id` is a `number`) |
-| Next.js | `^16.4.5` (current 16.5.0) | `proxy.ts` replaces the deprecated middleware file; versions below 16.4.5 have security advisories |
-| Node.js | 22 or later | The SDK's floor (Next.js itself needs 20.9). Directus 12.6.0 and later needs Node 26 only if you run it outside its Docker image |
-| Trigger.dev server | 4.x, self-hosted; 4.9.0 or later (current 4.9.3) | Earlier releases have published security advisories. `trigger-dev` targets 4.4.4 as its feature baseline and marks newer features with the server version they need (spread window for schedules: 4.6.0) |
+| Directus | 12, 12.8.0 or later | Releases before 12.7.0 have published security advisories, and Docker images before 12.8.0 ship a Node.js with a critical `JSON.parse()` vulnerability. MCP is switched on in Settings → AI. The health endpoint needs a token in 12, use `/server/ping` |
+| `@directus/sdk` | 28 | The release that belongs to Directus 12.8. Needs Node 22 or later. Coming from 26: some system-collection types changed in 27 (`DirectusField.schema` can be `null`, `DirectusNotification.id` is a `number`) |
+| Next.js | `^16.5.2` (current 16.5.3) | `proxy.ts` replaces the deprecated middleware file; versions below 16.5.2 have security advisories |
+| Node.js | 22.22 or later | The `trigger.dev` CLI's floor from 4.9.7 (the Directus SDK needs 22, Next.js 20.9). Directus 12.6.0 and later needs Node 26 only if you run it outside its Docker image. On the Node 26 line use 26.15.1 or later |
+| Trigger.dev server | 4.x, self-hosted; 4.9.6 or later (current 4.9.10) | Earlier releases have published security advisories. `trigger-dev` targets 4.4.4 as its feature baseline and marks newer features with the server version they need (spread window for schedules: 4.6.0) |
 | `@trigger.dev/sdk`, `@trigger.dev/react-hooks`, `trigger.dev` (CLI) | **the version of the server** | One line for all four. A CLI or SDK that differs from the server makes `deploy` fail or behave unpredictably (`trigger-dev` → `deployment`) |
 
 ### Pick the caching model before writing pages
@@ -54,7 +54,7 @@ Follow `directus-dev` → skill `docker-local-dev` (Compose file, `.env`, `/serv
 ## 4. Dependencies
 
 ```bash
-npm install @directus/sdk@27 server-only
+npm install @directus/sdk@28 server-only
 npm install @trigger.dev/sdk@<server-version> @trigger.dev/react-hooks@<server-version>
 npm install --save-dev trigger.dev@<server-version>
 ```
