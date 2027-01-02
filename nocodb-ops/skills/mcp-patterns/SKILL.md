@@ -53,7 +53,7 @@ Retrieve data without changing anything.
 | `queryRecords` | Search and list records with filters, sorting, and pagination | `tableId`, `filter` (preferred) or `where`, `fields`, `sort[{field, direction}]`, `page`, `pageSize`, `viewId` |
 | `getRecord` | Fetch one specific record by its ID | `tableId`, `recordId`, `fields` |
 | `countRecords` | Count how many records match a filter | `tableId`, `filter` or `where`, `viewId` |
-| `groupByRecords` | Count records per distinct value of one field ("appointments per status") | `tableId`, `fieldId`, `filter` or `where`, `sort`, `limit`, `offset` |
+| `groupByRecords` | Count records per distinct value of one field ("appointments per status") | `tableId`, `fieldId`, `filter` or `where`, `sort` (`-count` = largest first), `limit`, `offset` |
 | `listLinkedRecords` | Page through the records linked to one row | `tableId`, `fieldId`, `recordId`, `limit`, `offset` |
 | `exportCsv` | CSV text of a table or view (capped by `maxRows`, default 1000, max 10000) | `tableId` or `viewId`, `maxRows`, `delimiter` |
 
@@ -67,6 +67,8 @@ Create, change, or remove data. **Every record-array tool takes at most 100 reco
 | `updateRecords` | Change existing records (send only changed fields; up to 100 per call). A link field is **replaced**, not appended to -- pass the complete list, `[]` to clear | `tableId`, `records[{id, fields:{}}]` |
 | `deleteRecords` | Remove records (up to 100 per call; more than 10 may ask the user to confirm) | `tableId`, `records[{id}]` |
 | `linkRecords` / `unlinkRecords` | Add or remove individual links without restating the set (up to 100 records, 100 links per record) | `tableId`, `fieldId`, `records[{id, links:[{id}]}]` |
+
+**Link writes on servers newer than 2026.12.0.** One `linkRecords` / `unlinkRecords` call also holds at most **1,000 links in total**, and it is saved as a whole: if one entry fails, no link in the call changes and the error names the entry (on SQLite projects and external sources the earlier entries stay changed). `linkRecordsByDisplayValue` follows the same rules with display values. On 2026.12.0 `linkRecords` / `unlinkRecords` save or reject each entry on its own, so read the per-record result there.
 
 **Delete confirmation (2026.12.0).** A `deleteRecords` call with more than 10 records asks the user to confirm inside the AI app; a declined question answers `deleted: false` and removes nothing. An app that cannot show the question runs the delete **without asking**, so always confirm with the user yourself first.
 
@@ -182,7 +184,7 @@ Params:
   pageSize: 50
 ```
 
-`sort` is an **array of objects** `{ "field": "<name>", "direction": "asc" | "desc" }`, applied in array order (first entry = highest priority). A string such as `"-Date"` or `["-Date"]` is rejected (`Expected object, received string at sort[0]`). The one exception is `groupByRecords`, whose `sort` is a single field title with an optional `-` prefix for descending.
+`sort` is an **array of objects** `{ "field": "<name>", "direction": "asc" | "desc" }`, applied in array order (first entry = highest priority). A string such as `"-Date"` or `["-Date"]` is rejected (`Expected object, received string at sort[0]`). The one exception is `groupByRecords`, whose `sort` is one string: `count` or the grouped field's title, with an optional `-` prefix for descending (`-count` puts the largest groups first).
 
 ### Pattern 2 -- Create and verify
 
