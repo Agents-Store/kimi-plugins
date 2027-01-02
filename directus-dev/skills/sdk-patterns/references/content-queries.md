@@ -1,6 +1,6 @@
 # Reading Content: Relations, Singletons, Filters from the URL
 
-Read patterns for pages that render Directus content, written for `@directus/sdk` 27 and checked against 27.2.0 with `tsc --strict`. The basic `readItems` / `readItem` calls, filters and `deep` are in `SKILL.md`; the server-side client module is in [ssr-client.md](ssr-client.md). The examples use a blog schema:
+Read patterns for pages that render Directus content, written for `@directus/sdk` 28 and checked against 28.0.0 with `tsc --strict`. The basic `readItems` / `readItem` calls, filters and `deep` are in `SKILL.md`; the server-side client module is in [ssr-client.md](ssr-client.md). The examples use a blog schema:
 
 ```typescript
 // types/directus.ts

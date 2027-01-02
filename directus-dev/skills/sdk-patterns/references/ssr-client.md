@@ -1,6 +1,6 @@
 # SDK in Server-Side Apps (Next.js and other SSR frameworks)
 
-How to wire `@directus/sdk` into an app that calls Directus from server code: Server Components, Route Handlers, Server Actions, loaders. Checked against `@directus/sdk` 27.2.0 and `next@16.3.8` types with `tsc --strict`, and against a Directus 12.7.0 instance. Client variants, login modes and CRUD are in `SKILL.md`; relations, typing and reading patterns are in [content-queries.md](content-queries.md). This file covers what is specific to a server-rendered app.
+How to wire `@directus/sdk` into an app that calls Directus from server code: Server Components, Route Handlers, Server Actions, loaders. Type-checked against `@directus/sdk` 28.0.0 with `tsc --strict`. The fetch and auth behaviour was checked with 27.2.0, `next@16.3.8` types and a Directus 12.7.0 instance. Client variants, login modes and CRUD are in `SKILL.md`; relations, typing and reading patterns are in [content-queries.md](content-queries.md). This file covers what is specific to a server-rendered app.
 
 ## Server-only client module
 

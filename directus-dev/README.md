@@ -1,6 +1,6 @@
 # directus-dev (Kimi Code plugin)
 
-Directus development plugin. Knowledge base for working with Directus MCP tools (12 tools), REST API, and @directus/sdk. Covers collections, items, fields, relations, files, flows, operations, and schema design.
+Directus development plugin. Knowledge base for working with Directus MCP tools (11 tools), REST API, and @directus/sdk. Covers collections, items, fields, relations, files, flows, operations, and schema design.
 
 ## Install
 

@@ -5,7 +5,7 @@ description: All Directus MCP tools reference — action patterns, parameters, q
 
 # Directus MCP Tool Patterns
 
-Reference for all 12 available MCP tools, their parameters, and usage patterns. The Directus MCP server is built in and needs Directus v11.12 or later (tested up to v12.7.0). It is disabled until an administrator enables it in Settings → AI → Model Context Protocol, and every call runs with the permissions of the connected user. `collections`, `fields`, `relations`, `flows` and `operations` are administrator tools: a user without admin access does not see them, and calling one answers `403 You must be an admin to access this tool`. Policy permissions on the system collections do not change that.
+Reference for all 11 available MCP tools, their parameters, and usage patterns. The Directus MCP server is built in and needs Directus v11.12 or later (tested up to v12.8.0). It is disabled until an administrator enables it in Settings → AI → Model Context Protocol, and every call runs with the permissions of the connected user. `collections`, `fields`, `relations`, `flows` and `operations` are administrator tools: a user without admin access does not see them, and calling one answers `403 You must be an admin to access this tool`. Policy permissions on the system collections do not change that.
 
 ## Connection Modes
 
@@ -13,7 +13,7 @@ Directus offers two tool modes on the same endpoint:
 
 | URL | The client sees | Use it when |
 |-----|-----------------|-------------|
-| `${DIRECTUS_URL}/mcp` (default) | The 12 tools below, each with its own description and approval setting | The client searches or loads tools on demand (Claude Code enables MCP tool search by default), or you want per-tool approval rules |
+| `${DIRECTUS_URL}/mcp` (default) | The 11 tools below, each with its own description and approval setting | The client searches or loads tools on demand (Claude Code enables MCP tool search by default), or you want per-tool approval rules |
 | `${DIRECTUS_URL}/mcp?tool_mode=registry` | Three root tools: `search`, `execute`, `schema` | The client sends every tool definition to the model up front, has no tool search, or hits a tool-count limit |
 
 Prefer the default mode when the client already does tool search. Registry mode would duplicate that step.
@@ -26,7 +26,9 @@ Registry mode works in three steps:
 
 `schema` stays a direct tool, because the data model is needed before almost any other call. Trade-offs: extra `search` calls add latency, and the client shows nearly everything as `execute`, so approval rules and allow lists cannot tell `items` from `files` or `collections`. Do not auto-approve `execute`: it runs reads and writes. Authentication, Directus permissions and the **Allow Deletes** setting behave the same in both modes.
 
-Connect with OAuth where the client supports it (Claude Code, Claude Desktop, claude.ai, VS Code, Cursor, Raycast and ChatGPT do): no token in the URL or headers, and the user approves access in the browser. The server side needs `MCP_OAUTH_ENABLED=true`, a registration method (`MCP_OAUTH_CIMD_ENABLED=true`, preferred, or `MCP_OAUTH_DCR_ENABLED=true`) and `PUBLIC_URL`, then the matching toggles in the MCP settings. When the client cannot do OAuth, use a static token of a dedicated user, sent as `Authorization: Bearer <token>`. A client that only accepts a URL can pass it as `?access_token=<token>`, combined with the mode as `/mcp?tool_mode=registry&access_token=<token>`. A token in a URL ends up in logs, so prefer the header.
+Connect with OAuth where the client supports it (Claude Code, Claude Desktop, claude.ai, VS Code, Cursor, Raycast and ChatGPT do): no token in the URL or headers, and the user approves access in the browser. Since Directus 12.8.0 OAuth is on by default once MCP is enabled: `MCP_OAUTH_ENABLED` and `MCP_OAUTH_CIMD_ENABLED` (client identification by metadata URL) default to `true`, and the upgrade turns both settings on in existing projects. `PUBLIC_URL` must be a full URL such as `https://cms.example.com`, otherwise OAuth stays off and a startup warning says why. Dynamic Client Registration stays off (`MCP_OAUTH_DCR_ENABLED`). `MCP_OAUTH_ENABLED=false` keeps OAuth off. Before 12.8.0, set `MCP_OAUTH_ENABLED=true`, a registration method (`MCP_OAUTH_CIMD_ENABLED=true`, preferred, or `MCP_OAUTH_DCR_ENABLED=true`) and `PUBLIC_URL`, then switch on the matching toggles in the MCP settings. When the client cannot do OAuth, use a static token of a dedicated user, sent as `Authorization: Bearer <token>`. A client that only accepts a URL can pass it as `?access_token=<token>`, combined with the mode as `/mcp?tool_mode=registry&access_token=<token>`. A token in a URL ends up in logs, so prefer the header.
+
+A client or script you write yourself must send `Accept: application/json, text/event-stream`. Since Directus 12.8.0 a request that does not accept both answers `406`, and a 2025-era client gets each response as a server-sent event.
 
 ## Critical: The Action Pattern
 
@@ -36,20 +38,18 @@ The Directus data tools use a **unified action-based CRUD pattern**. Instead of 
 action: "create" | "read" | "update" | "delete"
 ```
 
-Always include the `action` parameter for these tools (`files` has `import` instead of `create`). `system-prompt`, `schema`, `assets` and `trigger-flow` take **no** `action`; `schema`, `assets` and `trigger-flow` reject it as an unrecognized key. This is different from platforms with separate `list_*`, `create_*`, `get_*` tools.
+Always include the `action` parameter for these tools (`files` has `import` instead of `create`). `schema`, `assets` and `trigger-flow` take **no** `action` and reject it as an unrecognized key. This is different from platforms with separate `list_*`, `create_*`, `get_*` tools.
 
 ## Getting Started
 
-Always begin a session with these two calls:
+Always begin a session with `schema` (no parameters): it discovers all collections (discovery mode).
 
-1. Call `system-prompt` (no parameters) — returns the AI usage guidance the project administrator configured, or the generic Directus Assistant prompt when none is set. Read it for instance rules. An administrator can switch the tool off, then it is not listed
-2. Call `schema` (no parameters) — discovers all collections (discovery mode)
+Directus 12.8.0 removed the `system-prompt` tool, so calling it there fails with `"system-prompt" doesn't exist in the toolset`. A server before 12.8.0 lists it unless an administrator switched it off. When it is listed, call it first (no parameters) and read the project's AI guidance.
 
 ## Tool Reference
 
 | Tool | Actions | Purpose |
 |------|---------|---------|
-| `system-prompt` | — | AI usage guidance (administrator-configured or the built-in default). Call first. |
 | `schema` | — | Explore data model — collections, fields, relations |
 | `collections` | create, read, update, delete | Manage collections (tables). Admin only |
 | `fields` | create, read, update, delete | Manage fields (columns). Admin only |
@@ -334,5 +334,5 @@ Filter/sort/limit nested relations:
 | `Cannot provide a core collection` | `items` called on a `directus_*` collection | Use the dedicated tool or REST |
 | `Delete actions are disabled` | Allow Deletes is off | Enable it in the MCP settings if deletes are wanted |
 | 403 Forbidden | Missing permission, **or** the item or collection does not exist | Verify the name with `schema`, then the policies of the MCP user (`troubleshoot` skill) |
-| 403 `COLLECTION_INACTIVE` | The collection status is Inactive (Directus 12.4+) | Set it back to Active in the collection settings |
+| 403 `COLLECTION_INACTIVE` | The collection is not active: status `inactive` (Directus 12.4+) or `inactive-license` (12.8.0+, deactivated to fit the license limits) | Set it back to Active in the collection settings, within the license limits |
 | 400 `FAILED_VALIDATION` / `RECORD_NOT_UNIQUE` | Required field missing, wrong value or duplicate | Read schema first, check field types |

@@ -2,15 +2,6 @@
 
 Complete parameter reference for every Directus MCP tool and action.
 
-## system-prompt
-
-```text
-Tool: system-prompt
-Input: {}
-```
-
-No parameters. Returns the administrator-configured guidance, or the built-in default prompt.
-
 ## schema
 
 ### Discovery Mode

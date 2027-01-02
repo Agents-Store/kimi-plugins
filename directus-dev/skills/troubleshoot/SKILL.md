@@ -85,6 +85,12 @@ For a regular collection, create with an array:
 
 **Fix:** List available tools. If your MCP server is registered as `directus-1`, tools are `mcp__directus-1__*`, not `mcp__directus__*`.
 
+### `system-prompt` is missing or `doesn't exist in the toolset`
+
+**Cause:** Directus 12.8.0 removed the tool. The upgrade also deletes a custom MCP system prompt saved in the settings.
+
+**Fix:** Start with `schema` instead. Before upgrading, copy a custom prompt you want to keep, for example into the instructions of your AI client.
+
 ### Only `search`, `execute` and `schema` are listed
 
 **Cause:** The MCP URL ends in `?tool_mode=registry`. Registry mode exposes three root tools instead of the individual ones.
@@ -106,11 +112,17 @@ For a regular collection, create with an array:
 
 **Fix:** Do not probe `/mcp` with `GET`; use `/server/ping` for liveness.
 
+### `406 Not Acceptable` from `/mcp`
+
+**Cause:** Since Directus 12.8.0 the client must accept both response types.
+
+**Fix:** Send `Accept: application/json, text/event-stream` and read the server-sent event. Claude, ChatGPT, VS Code, Cursor and the official MCP SDKs already do; scripts and hand-written clients often do not.
+
 ### OAuth sign-in loops or is refused
 
-**Cause:** The OAuth server is off or the client registration method is not enabled.
+**Cause:** The OAuth server is off, the client registration method is not enabled, or `PUBLIC_URL` is not a full URL.
 
-**Fix:** Set `MCP_OAUTH_ENABLED=true`, enable `MCP_OAUTH_CIMD_ENABLED` (preferred) or `MCP_OAUTH_DCR_ENABLED` for clients that need Dynamic Client Registration, set `PUBLIC_URL` to the externally visible URL, restart, then switch the same options on in Settings → AI → Model Context Protocol. If the client cannot do OAuth, use a static token.
+**Fix:** Set `PUBLIC_URL` to the externally visible URL (with `https://` or `http://`). Since Directus 12.8.0 OAuth and CIMD are on by default: check that nothing sets `MCP_OAUTH_ENABLED=false` or `MCP_OAUTH_CIMD_ENABLED=false` and that both toggles are on in Settings → AI → Model Context Protocol. On older servers set them to `true` yourself. A client that needs Dynamic Client Registration needs `MCP_OAUTH_DCR_ENABLED=true` and its toggle on any version. Restart after changing variables. If the client cannot do OAuth, use a static token.
 
 ## HTTP Status Errors
 
@@ -137,7 +149,7 @@ For a regular collection, create with an array:
 - For MCP: ensure the MCP user has permissions matching intended operations. Item create and update also need read, because the tool reads the item back (a create-only policy writes the item and still answers `403`)
 - A missing item or collection also answers `403`, not `404`
 - Since 12.4.0, update/delete by `query` also needs read on the collection's primary key
-- Error `COLLECTION_INACTIVE` (403): the collection's status is Inactive, usually because the instance went over its license collection limit. Set it back to Active in the collection settings, or add a license
+- Error `COLLECTION_INACTIVE` (403): the collection is not active, often because the instance went over its license collection limit. Since Directus 12.8.0 a collection deactivated that way has the status `inactive-license`, not `inactive`, so look for both. Set it back to Active in the collection settings, within the license limits, or add a license
 
 **403 on file assets (`/assets/{id}`)** — the most common 403 issue when integrating with frontends:
 - Directus file assets require authentication by default — unauthenticated requests to `/assets/{id}` return 403
@@ -207,7 +219,7 @@ For a regular collection, create with an array:
 | SSO users cannot log in, custom permission rules ignored, custom LLM connections fail | Directus 12 enforces licensing. SSO, custom permission rules and custom or self-hosted LLMs need a licensed tier. Upgraded instances get a 30 day grace period | Add a license, or return to Core tier features. Admin sees a reminder at login during the grace period |
 | GraphQL, WebSockets and MCP stopped, `/items` calls fail, non-admins cannot log in | Grace period ended and the instance is over its limits | Resolve through the Data Studio resolution flow (license or reduced usage). No data is deleted |
 | `LIMIT_EXCEEDED` ("flows limit exceeded", and similar for other resources) when creating something | The Core tier has entitlement limits (user seats, collections, flows and more, see the Directus pricing page). A fresh unlicensed instance hits the flows limit quickly | Delete unused resources or add a license |
-| `403 COLLECTION_INACTIVE` on REST, GraphQL, WebSockets, MCP or a flow operation | Collection status is Inactive (12.4.0+) | Set the collection back to Active, or add a license |
+| `403 COLLECTION_INACTIVE` on REST, GraphQL, WebSockets, MCP or a flow operation | Collection status is `inactive` (12.4.0+) or `inactive-license` (12.8.0+) | Set the collection back to Active, or add a license |
 | `403` from `/server/health` | Token now required | Use `/server/ping`, or send a token |
 | `413` on import or schema diff | `IMPORT_MAX_FILE_SIZE` default `50mb` (12.2.0+) | Raise the limit |
 | `ILLEGAL_ASSET_TRANSFORMATION` | Output above `ASSETS_TRANSFORM_IMAGE_MAX_OUTPUT_DIMENSION` (default `6000`, 12.3.0+) at any step of the transformation | Lower the requested size or raise the variable |
@@ -219,6 +231,7 @@ For a regular collection, create with an array:
 | WebSocket closes with code `1009` (12.7.0+) | Incoming message larger than `MAX_PAYLOAD_SIZE` (`1mb`) | Send smaller messages or raise the variable |
 | A subscriber gets no `delete` events (12.7.0+) | Delete events need read access to at least `id` on the collection, without item rules | Grant that read permission |
 | An environment setting is ignored after upgrading to 12.7.0 | Stricter casting: booleans accept only `true`, `false`, `1`, `0`; a plain number duration means milliseconds; an invalid value logs a warning and falls back to the default (a boolean without one becomes `false`) | Check the startup warnings, write `15m` rather than `900` |
+| A flow that writes to a `directus_*` collection starts failing, sends mail or deletes files after upgrading to 12.8.0 | Item operations now run the same validation and side effects as the API | See "Item operations on system collections" in `flow-automation` |
 | `npm`/`npx` missing inside the container | Hardened image (12.1.0+) | Build extensions outside the container, see the Docker local dev skill |
 
 ## Schema Errors

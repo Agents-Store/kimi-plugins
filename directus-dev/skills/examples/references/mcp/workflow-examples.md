@@ -2,28 +2,21 @@
 
 ## Workflow 1: Explore and Understand a Directus Instance
 
-### Step 1: Get System Context
-
-```text
-Tool: system-prompt
-Input: {}
-```
-
-### Step 2: Discover All Collections
+### Step 1: Discover All Collections
 
 ```text
 Tool: schema
 Input: {}
 ```
 
-### Step 3: Inspect Specific Collection
+### Step 2: Inspect Specific Collection
 
 ```text
 Tool: schema
 Input: { "keys": ["posts"] }
 ```
 
-### Step 4: Read Sample Data
+### Step 3: Read Sample Data
 
 ```text
 Tool: items
@@ -34,7 +27,7 @@ Input: {
 }
 ```
 
-### Step 5: Check Relations
+### Step 4: Check Relations
 
 ```text
 Tool: relations

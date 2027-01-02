@@ -22,7 +22,7 @@ cp -r agents-store-kimi-plugins/<plugin-name> ~/.kimi/plugins/<plugin-name>
 | [dataforseo-dev](./dataforseo-dev) | DataForSEO data for SEO work — keywords, SERP, backlinks, on-page, AI visibility — through the v3 MCP server. Not a general web-search tool. | 11 | 1 | 3 | ✓ |
 | [deep-research-ops](./deep-research-ops) | Multi-step research workflow over any search MCP servers; installs web-search-dev for the tools. | 5 | 0 | 6 | — |
 | [dify-ops](./dify-ops) | Dify self-hosted update operations plugin. Pre-flight the target release and the bundled Weaviate migration path, back up volumes with the stack down, merge a r | 4 | 1 | 2 | — |
-| [directus-dev](./directus-dev) | Directus development plugin. Knowledge base for working with Directus MCP tools (12 tools), REST API, and @directus/sdk. Covers collections, items, fields, rela | 11 | 2 | 10 | — |
+| [directus-dev](./directus-dev) | Directus development plugin. Knowledge base for working with Directus MCP tools (11 tools), REST API, and @directus/sdk. Covers collections, items, fields, rela | 11 | 2 | 10 | — |
 | [document-generator-ops](./document-generator-ops) | Professional document generator. Creates proposals, invoices, estimates/quotations, reports, presentations, contracts, NDAs, and certificates of completion in P | 7 | 1 | 10 | — |
 | [dokploy-dev](./dokploy-dev) | Dokploy self-hosted PaaS development plugin (aligned with Dokploy v0.32.x). Deploy applications, provision 6 database types (Postgres, MySQL, MariaDB, MongoDB,  | 9 | 1 | 14 | ✓ |
 | [flask-dev](./flask-dev) | Flask dev plugin for Agents Store. Project scaffold, application factory patterns, blueprint organization, Flask-Login authentication, CRUD views, Jinja2 templa | 8 | 1 | 0 | — |

@@ -141,6 +141,22 @@ Input: {
 
 A `query` without a `limit` is capped at `QUERY_LIMIT_DEFAULT` (100 unless configured), so a bulk change over more matches needs `"limit": -1` as above (bounded by `QUERY_LIMIT_MAX` when that is set). With the `filter` this still targets only old drafts. A bare `{"limit": -1}` with no `filter` means the whole collection, so use it only on purpose.
 
+### Item operations on system collections (Directus 12.8.0+)
+
+`item-create`, `item-read`, `item-update` and `item-delete` on a `directus_*` collection now go through the same service as the API, with its validation and side effects. Check existing flows before upgrading:
+
+| Collection | What changes |
+|------------|--------------|
+| `directus_notifications` | Creating one also emails the recipient |
+| `directus_comments` | Create, update and delete need a user: run with "From Trigger" permissions and a trigger that has a user. Mentioned users are notified |
+| `directus_files` | Deleting removes the file and its thumbnails from storage. Reads skip unfinished resumable uploads |
+| `directus_users` | Email format, uniqueness and password policy are checked; `tfa_secret`, `provider` and `external_identifier` are refused. Deactivating a user or changing email or password ends their sessions, deleting the last admin fails |
+| `directus_roles` | Deleting also removes its access rows and presets and detaches its users and child roles |
+| `directus_flows`, `directus_operations` | Writes reload the flows; activating a flow counts against the license limit |
+| `directus_settings` | `license_key` and `license_token` cannot be written |
+| `directus_versions`, `directus_shares`, `directus_folders`, `directus_policies`, `directus_translations` | The API's validation applies (translations: no duplicate key and language) |
+| `directus_permissions`, `directus_policies`, `directus_access`, `directus_roles`, `directus_shares` | Writes clear the permissions cache, so they take effect at once |
+
 ## Creating Operations
 
 ```text
@@ -384,6 +400,8 @@ Input: {
   "data": { "status": "inactive" }
 }
 ```
+
+Since Directus 12.8.0 a flow that was deactivated to fit the license limits has the status `inactive-license`, so a filter for stopped flows should match both values.
 
 ### Group Flows in Folders
 

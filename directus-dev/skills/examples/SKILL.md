@@ -11,7 +11,7 @@ End-to-end walkthroughs and reference implementations for common Directus tasks.
 
 | Group | Tools | Use For |
 |-------|-------|---------|
-| Discovery | `system-prompt`, `schema` | Explore instance, understand data model |
+| Discovery | `schema` | Explore instance, understand data model |
 | Data Model | `collections`, `fields`, `relations` | Build/modify schema |
 | Content | `items` | CRUD data, queries, aggregation |
 | Files | `files`, `assets`, `folders` | Manage uploads, organize media |
