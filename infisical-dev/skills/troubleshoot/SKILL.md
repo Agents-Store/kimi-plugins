@@ -40,6 +40,7 @@ infisical secrets-manager secrets get --env=dev  # can it actually read the proj
 | `unknown flag: --confidence` on `infisical scan` | CLI older than 0.43.136 | Upgrade the CLI |
 | `unknown command "secrets-manager"` (or `"sm"`) | CLI older than 0.45.0 (`sm` alone exists from 0.44.0) | Upgrade, or use the legacy `infisical run` / `secrets` / `export` |
 | `run`, `secrets` or `export` no longer in `infisical --help` | Since 0.45.2 they are hidden legacy forms | They still work; new scripts use `infisical secrets-manager` |
+| `unknown command "kms"` | CLI older than 0.46.5 | Upgrade; for a KMIP server on the older binary use `infisical kmip` |
 | `pam agentic access` fails as removed | Removed in 0.45.15 | `infisical pam accounts get`, then `infisical pam access <folder/account> -- <command>` |
 | An older CLI ignores the project config | It cannot read `.infisical.yaml` (needs >= 0.43.145; the `environment` / `secret-path` / `overrides` keys need >= 0.44.8) | Upgrade the CLI on that machine or image |
 
@@ -54,7 +55,7 @@ infisical secrets-manager secrets get --env=dev  # can it actually read the proj
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| Commands hit US Cloud instead of your instance | No domain set | `export INFISICAL_DOMAIN="https://your-instance"`, pass `--domain` on the command, or set `general.domain` in `.infisical.yaml`; order is flag, env var, file, then US Cloud |
+| Commands hit US Cloud instead of your instance | No domain set | `export INFISICAL_DOMAIN="https://your-instance"`, pass `--domain` on the command, or set `general.domain` in `.infisical.yaml`; order is flag, env var, file, then US Cloud. `agent-vault` and `kms` commands do not take it from the file |
 | Command fails because the domain differs from your login | `--domain` / `INFISICAL_DOMAIN` names another instance than the logged-in profile | Unset the override, or keep the second instance as its own profile: `infisical login --save-as <name> --domain=<url>`, then `--profile <name>` |
 | Command goes to an unexpected host | A domain in a committed `.infisical.yaml` / `.infisical.json` (the CLI prints a warning naming the host) | Check the file before trusting the repository; override with `--domain` |
 | `infisical token renew` hits the wrong instance | `token renew` does not use a login profile | Pass `--domain` or set `INFISICAL_DOMAIN` |

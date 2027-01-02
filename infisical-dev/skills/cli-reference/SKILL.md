@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Infisical CLI Reference
 
-Command, flag, and environment-variable reference, checked against the CLI `--help` output of release 0.45.22, the source changes of 0.46.00 (both 2026-12-15) and https://infisical.com/docs/cli/reference. Some newer subcommands are only named here; read their `--help`. For task-oriented usage see the `cli-recipes`, `secret-scanning`, and `ci-cd-auth` skills.
+Command, flag, and environment-variable reference, checked against the CLI `--help` output of release 0.46.5, the source changes since 0.45.22 (both read 2027-01-01) and https://infisical.com/docs/cli/reference. Some newer subcommands are only named here; read their `--help`. For task-oriented usage see the `cli-recipes`, `secret-scanning`, and `ci-cd-auth` skills.
 
 Flags and commands that need a recent binary are tagged with the version that introduced them; run `infisical --version` and `infisical <cmd> --help` before relying on one.
 
@@ -35,11 +35,9 @@ Flags and commands that need a recent binary are tagged with the version that in
 | `infisical relay` | Relay component (`start`, `systemd`) |
 | `infisical proxy` | Caching proxy server for secrets (`start`) |
 | `infisical pam` | Privileged access: `accounts get`, `access`, `verify-device` |
-| `infisical kmip` | KMIP server (`start`, `systemd`) |
+| `infisical kms` | `projects`, `keys` (create, encrypt, decrypt, sign, verify and more) and `kmip`, the KMIP server (>= 0.46.5) |
 | `infisical agent-vault` (alias `av`) | Run AI agents that hold no credentials behind a proxy (>= 0.43.132) |
 | `infisical reset` | Clear all local Infisical config/credentials |
-
-`infisical kms` is **not** a command (KMS is API/UI only).
 
 ## Global flags
 
@@ -67,7 +65,7 @@ The CLI picks the Infisical instance in this order:
 
 `infisical login` uses that choice to pick the instance to log in to. After a user login, commands go to the instance of the profile in use, and a `--domain` / `INFISICAL_DOMAIN` that names a different instance makes the command fail. `INFISICAL_DOMAIN` is an explicit instance choice even for Infisical Cloud URLs (>= 0.43.130).
 
-`infisical agent` ignores `--domain` (set `infisical.address` in its config file). `agent-vault` commands never take the instance from the project config file. `infisical token renew` does not use a profile, so pass `--domain` or set `INFISICAL_DOMAIN` for any instance other than US Cloud.
+`infisical agent` ignores `--domain` (set `infisical.address` in its config file). `agent-vault` and `kms` commands (>= 0.46.5) never take the instance from the project config file, and stop when that file names another instance than the one they would use; the hidden top-level `kmip` still reads it. `infisical token renew` does not use a profile, so pass `--domain` or set `INFISICAL_DOMAIN` for any instance other than US Cloud.
 
 ## login
 
@@ -272,7 +270,7 @@ infisical cert-manager agent --config certificate-agent-config.yaml [-v]
 
 The Infisical Agent authenticates as a machine identity and renders secrets (or certificates) into files for an application, without `run`. Everything — auth method, sinks, templates, instance address (`infisical.address`) — lives in the YAML config; `INFISICAL_AGENT_CONFIG_BASE64` (base64 of the YAML) takes precedence over `--config`. The agent can also run as a system service (`infisical agent service`, >= 0.44.4).
 
-## gateway, relay, proxy, kmip
+## gateway, relay, proxy, kms
 
 ```
 infisical gateway start [name] --token <t> | --enroll-method token|aws|gcp|kubernetes [--gateway-id --domain --target-relay-name --listen-address --bind]
@@ -280,11 +278,16 @@ sudo infisical gateway systemd install|uninstall <name> ...
 infisical relay start --type org|instance --name <n> --host <h> --token <t> | --enroll-method token|aws [--relay-id --domain]
 sudo infisical relay systemd install|uninstall <name> ...
 infisical proxy start [--domain <url>] [--listen-address <host:port>] [--enable-event-subscriptions --client-id --client-secret] [--tls-enabled --tls-cert-file --tls-key-file]
-infisical kmip start <server-name> --enroll-method token|aws --token <t> --domain <url> [--hostnames-or-ips --listen-address --certificate-ttl]
-sudo infisical kmip systemd install|uninstall <server-name> ...
+infisical kms projects get|create                   # >= 0.46.5, as is the rest of `kms`
+infisical kms keys get|create|update|delete|rotate|encrypt|decrypt|sign|verify|generate-mac|verify-mac ...
+infisical kms kmip start <server-name> --enroll-method token|aws --token <t> --domain <url> [--hostnames-or-ips --listen-address --certificate-ttl]
+sudo infisical kms kmip install <server-name> ...   # systemd service
+sudo infisical kms kmip uninstall
 ```
 
 Deprecated: `gateway start --relay` (use `--target-relay-name`). `--domain` here is the command's own flag for the instance.
+
+On a CLI older than 0.46.5 the KMIP server is `infisical kmip start` and `sudo infisical kmip systemd install|uninstall`; newer releases keep these forms, hidden from `--help`. `kms keys delete` is permanent (data the key encrypted can no longer be decrypted) and asks first unless `--yes` is passed.
 
 ## pam
 
@@ -344,4 +347,5 @@ infisical agent-vault run (--access-bundle <name> --project-id <id> | --session-
 - **Top-level `run`, `secrets`, `export`, `dynamic-secrets`** — hidden legacy forms of `secrets-manager`; they keep working.
 - **`pam agentic access`** — removed in 0.45.15; use `pam access`.
 - **`.infisical.json`** — still read; `init` now writes `.infisical.yaml`.
-- `infisical agent` **is** a current command (the Infisical Agent daemon); `infisical kms` is not — KMS is API/UI only. Verify any other command with `infisical <cmd> --help` against your binary.
+- **Top-level `infisical kmip`** — hidden legacy form of `infisical kms kmip` since 0.46.5; `kmip systemd install` became `kms kmip install`.
+- `infisical agent` is the Infisical Agent daemon; `infisical kms` exists from 0.46.5 (older binaries have no KMS commands). Verify any other command with `infisical <cmd> --help` against your binary.
