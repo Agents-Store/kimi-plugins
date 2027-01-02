@@ -462,7 +462,7 @@ Execute payload (`WorkflowExecuteReq`):
 
 The response is `{ "id": "<execution id>" }`. Executions list as `{ "list": [...] }` (`limit`, `offset`), and `status` is `queued`, `running`, `waiting`, `paused`, `completed`, `error`, `cancelled` or `skipped`.
 
-> Workflow **creation/editing** is not a REST operation in this spec — this API surface is for listing, executing, and inspecting executions. On Cloud / licensed self-hosted, drafts of existing workflows are edited through MCP (since 2026.12.0 the workflow is created in NocoDB) with `updateWorkflow`, node and edge tools, `validateWorkflowNode` and `publishWorkflow`; enabling and `run_as` stay in the UI. The `WorkflowDraft*`, `WorkflowNode*`, `WorkflowEdge` schemas describe the node graph for read responses.
+> Workflow **creation/editing** is not a REST operation in this spec (2026.12.0) — this API surface is for listing, executing, and inspecting executions. Newer servers add create, draft and publish routes and take `data` instead of `trigger_data` on `/execute` (https://nocodb.com/docs/apis/workflows, 2026-12-26). On Cloud / licensed self-hosted MCP also authors workflows; its tools differ by version — see the **workflows** skill. The `WorkflowDraft*`, `WorkflowNode*`, `WorkflowEdge` schemas describe the node graph for read responses.
 
 ## Documents
 

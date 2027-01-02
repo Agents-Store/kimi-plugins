@@ -106,7 +106,7 @@ Per the descriptions in the bundled spec:
 
 **Dashboards + Widgets** (3 + 5 ops + 2 data endpoints): full `/dashboards` and per-dashboard `/widgets` CRUD plus `/data` GET on both.
 
-**Workflows + Executions** (5 ops, read-and-execute over REST): `GET` `/workflows`, `GET` `/workflows/{workflowId}`, `POST` `/execute`, list/get executions. Workflow **authoring** is not a REST operation — on Cloud/licensed MCP edits the draft of an existing workflow (`updateWorkflow`, node tools, `publishWorkflow`); since 2026.12.0 the workflow itself is created in NocoDB.
+**Workflows + Executions** (5 ops, read-and-execute over REST): `GET` `/workflows`, `GET` `/workflows/{workflowId}`, `POST` `/execute`, list/get executions. On 2026.12.0 workflow **authoring** is not a REST operation; newer servers add create, draft and publish routes and change the `/execute` body. Authoring over REST and MCP by version: see the **workflows** skill.
 
 **Documents** (6 ops, `/api/v3/docs/...`): `GET`/`POST` `/docs/{baseId}`, `GET`/`PATCH`/`DELETE` `/docs/{baseId}/{docId}`, `PATCH` `/docs/{baseId}/{docId}/reorder`.
 

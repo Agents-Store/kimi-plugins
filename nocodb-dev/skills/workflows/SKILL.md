@@ -11,9 +11,22 @@ description: |
 
 # Workflows & Executions
 
-NocoDB Workflows is the platform's built-in automation engine — a node-graph editor inside the NocoDB UI. The **REST** surface (Meta API v3) for Workflows is **read + execute only**: you can list workflows, fetch their definitions, run them on demand, list executions, and read execution details. REST does not expose workflow **authoring**.
+NocoDB Workflows is the platform's built-in automation engine — a node-graph editor inside the NocoDB UI. On **2026.12.0** the **REST** surface (Meta API v3) for Workflows is **read + execute only**: you can list workflows, fetch their definitions, run them on demand, list executions, and read execution details, but not author them. Newer servers change this API — check **Newer servers** below before you call it.
 
-**Authoring over MCP (Cloud / licensed self-hosted).** Since 2026.12.0 MCP cannot create or duplicate a workflow: a person creates it in NocoDB, then the MCP server writes its **draft**. The tools are called by name on `/mcp` (on `/mcp-discovery` or an older server: see **mcp-patterns**): `updateWorkflow`, `deleteWorkflow`, `publishWorkflow`, the single-node tools (`addWorkflowNode`, `updateWorkflowNode`, `deleteWorkflowNode`, `connectWorkflowNodes`, `disconnectWorkflowNodes`) and `validateWorkflowNode`. Read `getWorkflowAuthoringInstructions` and `listWorkflowNodeTypes` before writing a draft. Only the draft is writable; every node must be tested (`validateWorkflowNode`) before `publishWorkflow` puts it live, and **enabling an automation and its `run_as` identity stay in the UI** — a human sets those. Writes replace the whole draft graph (last write wins against anyone editing in the UI), so `getWorkflow` first, change the graph it returns, and send it back. Running a workflow over MCP (`executeWorkflow`, `resumeExecution`, `retryExecution`) is an opt-in tool, switched on per connection; see **mcp-patterns**. Community Edition has no workflow tools: author in the UI.
+**Authoring over MCP (Cloud / licensed self-hosted).** The tool names depend on the server version, so read the tool list first. The tools are called by name on `/mcp` (on `/mcp-discovery` or an older server: see **mcp-patterns**). Community Edition has no workflow tools: author in the UI.
+
+**Draft tools** — `putWorkflowDraft` is in the list (NocoDB docs of 2026-12-26, https://nocodb.com/docs/mcp/automation):
+
+- `createWorkflow` makes a workflow, off and unpublished, with an optional starting draft; `duplicateWorkflow` copies one, `renameWorkflow` renames it, `deleteWorkflow` moves it to the base trash after a confirmation.
+- A draft is a trigger and a path of named steps. Read `getWorkflowAuthoringInstructions`, `listWorkflowNodeTypes` and `getWorkflowNodeType`, then `getWorkflowDraft`. Change part of it with `editWorkflowDraft` (add, change, rename, move or remove a step, or change the trigger) or replace it with `putWorkflowDraft`.
+- Every write names the draft revision it read (`publishWorkflow` requires `if_revision`), so a stale write is refused: read the draft again and resend.
+- `testWorkflowDraft` checks steps without running them, and publishing needs a passing test for every step. A step that only a real run can test needs the opt-in `runWorkflowDraftSteps` (it writes and sends for real) or a person in the editor.
+- `publishWorkflow` with `enable` turns the workflow on. That, and publishing a workflow that is already on, needs the Run Automation opt-in (`executeWorkflow`); without it pass `enable: false`, or a person publishes in the editor. While runs of the old version wait, publishing is refused until `cancel_pending_executions` is set. Confirm with the user before a workflow goes live or a step runs for real.
+- `Run as` (the identity the workflow runs as) is set on the workflow's Settings tab.
+
+**2026.12.0 servers** — `addWorkflowNode` is in the list instead: MCP cannot create or duplicate a workflow, so a person creates it in NocoDB. Write its draft with `updateWorkflow` and the single-node tools (`addWorkflowNode`, `updateWorkflowNode`, `deleteWorkflowNode`, `connectWorkflowNodes`, `disconnectWorkflowNodes`), test every node with `validateWorkflowNode`, then `publishWorkflow`. Writes replace the whole draft graph, so `getWorkflow` first and send back the graph you changed. Enabling and `run_as` stay in the UI.
+
+Running a workflow over MCP (`executeWorkflow`, `resumeExecution`, `retryExecution`) is an opt-in tool, switched on per connection; see **mcp-patterns**.
 
 > For automations that must run across several systems, an external orchestrator (n8n, Trigger.dev) is still the better fit — see the related plugins.
 
@@ -26,6 +39,17 @@ NocoDB Workflows is the platform's built-in automation engine — a node-graph e
 | `/api/v3/meta/bases/{baseId}/workflows/{workflowId}/execute` | `POST` | Execute the workflow on demand |
 | `/api/v3/meta/bases/{baseId}/workflows/{workflowId}/executions` | `GET` | List recent executions |
 | `/api/v3/meta/bases/{baseId}/workflows/{workflowId}/executions/{executionId}` | `GET` | Get one execution (per-node results) |
+
+## Newer servers
+
+NocoDB's API docs of 2026-12-26 (https://nocodb.com/docs/apis/workflows; Business plan and above on Cloud) describe a changed workflow API. No self-hosted release has it yet (latest: 2026.12.0), and the bundled spec does not contain it. To tell which one you have: `GET /api/v3/meta/bases/{baseId}/workflow-node-types` exists only on the newer API. There:
+
+- `/execute` takes `{"data": {...}}`, not `trigger_data`; a record trigger takes `{"data": {"record_id": 42}}`. It answers `202` with the run, which still carries `id`.
+- A run reports `trigger.data` and `error` instead of `execution_data`; read its steps from `GET .../executions/{executionId}/steps`.
+- `GET .../workflows/{workflowId}` returns the state (`enabled`, `published`, `revision`), not the graph; the draft is at `.../draft`.
+- Authoring is possible over REST: `POST .../workflows`, the `draft` routes, then `POST .../publish` with `{"if_revision": <n>}`. `enable` defaults to `true`, so publishing goes live unless you send `false`.
+
+Follow the docs page for the payloads; the recipes below are the 2026.12.0 ones.
 
 ## List Workflows
 
@@ -108,7 +132,7 @@ A workflow can be wired in the NocoDB UI to a Hook event. Programmatically you'd
 
 ### Start a workflow from a Button field
 
-A workflow whose trigger is **When a button is clicked** can be bound to a Button field with the *Run automation* action (Cloud and licensed self-hosted, since 2026.10.0). Each click starts one run with the clicked record (`record.id`, `record.fields`) plus the table, the button and the user who clicked; Editor role or above can click. One workflow binds to one button, and it must be enabled first — a human does that in the UI. The Button field's v3 `options` schema has no automation action, so the binding is made in the field editor (*Create new automation* adds the trigger for you); over MCP you can build the rest of the graph, then read the run with the execution endpoints below. A Button field with a visibility condition starts the workflow only for the records that meet it, and every click counts as a run against the plan's limit (source: https://nocodb.com/docs/workflows/nodes/trigger-nodes/button-clicked, 2026-10-21; https://nocodb.com/docs/product/tables/fields/field-types/custom-types/button).
+A workflow whose trigger is **When a button is clicked** can be bound to a Button field with the *Run automation* action (Cloud and licensed self-hosted, since 2026.10.0). Each click starts one run with the clicked record (`record.id`, `record.fields`) plus the table, the button and the user who clicked; Editor role or above can click. One workflow binds to one button, and it must be enabled first (in the UI, or on a newer server by publishing with `enable`). The Button field's v3 `options` schema has no automation action, so the binding is made in the field editor (*Create new automation* adds the trigger for you); over MCP you can build the rest of the workflow, then read the run with the execution endpoints below. A Button field with a visibility condition starts the workflow only for the records that meet it, and every click counts as a run against the plan's limit (source: https://nocodb.com/docs/workflows/nodes/trigger-nodes/button-clicked, 2026-10-21; https://nocodb.com/docs/product/tables/fields/field-types/custom-types/button).
 
 ### Poll until done
 
@@ -140,7 +164,7 @@ curl -sS -H "xc-token: ${NOCODB_TOKEN}" \
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `/execute` rejected with a 4xx, or the run ends in `error` at the trigger | `trigger_data` is not an object, or does not match what the trigger node expects | Fetch the workflow definition; align `trigger_data` with its trigger node |
-| 404 on `/execute` | Workflow not published/enabled, or wrong `workflow_id` | List workflows; confirm the automation is published and enabled (a human enables it in the UI) |
+| 404 on `/execute` | Workflow not published/enabled, or wrong `workflow_id` | List workflows; confirm the automation is published and enabled |
 | Execution stuck `running` | A node is awaiting an external callback | Check that node's expected callback URL; cancel via NocoDB UI |
 | Execution `waiting` | A delay or wait-until node paused it | `execution_data.resumeAt` says when it continues; keep polling |
 | `error` set on an `execution_data.nodeResults` entry | The named node failed | Open the workflow in NocoDB UI, inspect that node's config |
@@ -148,7 +172,7 @@ curl -sS -H "xc-token: ${NOCODB_TOKEN}" \
 
 ## What This Skill Does NOT Cover
 
-- **Authoring** workflows in depth (node configuration forms, expression syntax) — use the MCP authoring instructions or the NocoDB UI; enabling and `run_as` are UI-only.
+- **Authoring** workflows in depth (node configuration forms, expression syntax) — use the MCP authoring instructions or the NocoDB UI.
 - **Workflow templates** or marketplace integration.
 - **Cross-platform automation** (use n8n / Trigger.dev for that, with workflows reaching out via HTTP).
 

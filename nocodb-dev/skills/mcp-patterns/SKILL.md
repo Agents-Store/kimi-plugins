@@ -6,6 +6,7 @@ description: |
   - "can MCP create tables / fields / views?"
   - "listTools / callTool"
   - "how do I discover NocoDB structure?"
+  - "what to read over MCP before deleting a table or field"
   - "MCP for nocodb-dev"
 ---
 
@@ -18,7 +19,7 @@ All tools use the `mcp__plugin_nocodb-dev_nocodb__` prefix (the server is declar
 | Edition | What the MCP server offers | Schema writes go through |
 |---------|----------------------------|--------------------------|
 | **Community Edition** | Record tools and read tools only | **REST** (`curl` on Meta API v3) — see **api-reference** |
-| **Cloud / licensed self-hosted** | The same read and record tools, plus schema, view, hook, workflow, dashboard, script, permission, RLS, classic-app and docs **write** tools. From **2026.10.1** the `/mcp` endpoint lists every tool the connection allows (workflows and scripts: edit only since 2026.12.0, create them in NocoDB); on `/mcp-discovery` (the endpoint for clients that cap the tool list at 100) and on servers older than 2026.10.1 the write tools stay out of the list | **MCP first**: call the tool by name (on `/mcp-discovery`: see below); REST is the fallback |
+| **Cloud / licensed self-hosted** | The same read and record tools, plus schema, view, hook, workflow, dashboard, script, permission, RLS, classic-app and docs **write** tools. From **2026.10.1** the `/mcp` endpoint lists every tool the connection allows (scripts cannot be created over MCP; workflows cannot on 2026.12.0 and can on newer servers); on `/mcp-discovery` (the endpoint for clients that cap the tool list at 100) and on servers older than 2026.10.1 the write tools stay out of the list | **MCP first**: call the tool by name (on `/mcp-discovery`: see below); REST is the fallback |
 
 Rule of thumb for every skill in this plugin: **on Cloud/licensed, prefer the MCP write tools; on Community Edition — or when a tool is not offered — use REST.**
 
@@ -38,7 +39,7 @@ On `/mcp-discovery` the write tools are not in the list, so this check does not 
 ### What a connection leaves out
 
 - **Access level.** Each tool section of a connection is set to *Read*, *Read & write*, *Read, write & delete* or *None*; a tool the level does not allow is not in the tool list.
-- **Opt-in tools** are off until the user switches them on in the connection form or on the OAuth authorization screen: `deleteBase`, `deleteWorkspace`, `deleteRecordsByCondition`, `restoreSnapshot`, `testHook`, `executeWorkflow`, `resumeExecution`, `retryExecution`, `runButtonField`. A missing one is not an edition problem.
+- **Opt-in tools** are off until the user switches them on in the connection form or on the OAuth authorization screen: `deleteBase`, `deleteWorkspace`, `deleteRecordsByCondition`, `restoreSnapshot`, `testHook`, `executeWorkflow`, `runWorkflowDraftSteps` (newer servers), `resumeExecution`, `retryExecution`, `runButtonField`. A missing one is not an edition problem.
 - **Delete confirmation.** NocoDB asks the user to confirm a delete inside the AI app. An app that cannot show the question runs the tool without asking (`deleteWorkspace` is refused instead), so keep confirming destructive steps yourself (source: https://nocodb.com/docs/mcp/connections).
 
 ## Two Kinds of Tools
@@ -68,7 +69,7 @@ The ones this plugin uses most:
 | `sorts` | `addSort`, `updateSort`, `deleteSort` | view-management |
 | `shared-views` | `shareView`, `unshareView` | view-management |
 | `hooks` | `createHook`, `updateHook`, `deleteHook` | webhooks |
-| `workflows` / `workflow-nodes` | `updateWorkflow`, `publishWorkflow`, `deleteWorkflow` (no create over MCP since 2026.12.0), node and edge tools, `validateWorkflowNode` | workflows |
+| `workflows` / `workflow-nodes` | newer servers: `createWorkflow`, `getWorkflowDraft`, `editWorkflowDraft`, `putWorkflowDraft`, `testWorkflowDraft`, `publishWorkflow`, `deleteWorkflow`; 2026.12.0: `updateWorkflow`, node and edge tools, `validateWorkflowNode`, `publishWorkflow`, `deleteWorkflow` | workflows |
 | `trash` | `listTrash`, `restoreFromTrash`, `restoreRecords` | table-management |
 | `audits` | `listBaseAudits`, `listRecordAudits` | troubleshoot |
 | `docs` | `createDocument`, `updateDocument`, `patchDocument`, `moveDocument`, `deleteDocument`, `shareDocument` | api-reference |

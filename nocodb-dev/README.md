@@ -46,6 +46,7 @@ Copy this directory's contents into your Kimi Code plugins directory, or publish
 - "can MCP create tables / fields / views?"
 - "listTools / callTool"
 - "how do I discover NocoDB structure?"
+- "what to read over MCP before deleting a table or field"
 - "MCP for nocodb-dev"
 
 - `permissions` — Set NocoDB table and field permissions — who may see a table, add or delete records, download data, or edit one field — as grants on top of base roles, over MCP (listPermissions, setPermission, dropPermission) or REST (/bases/{baseId}/permissions). Use when access must be narrower than the base role for one table or field. Members, teams and base roles are not covered here.
